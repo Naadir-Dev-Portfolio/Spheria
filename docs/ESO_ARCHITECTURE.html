@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESO — Echo Sphere One Architecture</title>
+<style>
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --border:    #30363d;
+    --text:      #e6edf3;
+    --muted:     #8b949e;
+    --green:     #3fb950;
+    --blue:      #58a6ff;
+    --purple:    #bc8cff;
+    --orange:    #f0883e;
+    --yellow:    #e3b341;
+    --red:       #f85149;
+    --cyan:      #39d353;
+    --teal:      #26a69a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 32px;
+    min-width: 1100px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .subtitle { color: var(--muted); margin-bottom: 32px; font-size: 13px; }
+
+  /* ── Layer labels ───────────────────────────────────── */
+  .layer-wrap { display: flex; align-items: flex-start; gap: 0; margin-bottom: 12px; }
+  .layer-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 10px;
+    min-width: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .layer-content { flex: 1; }
+
+  /* ── Connector arrows ───────────────────────────────── */
+  .arrows {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin: 0;
+    padding: 0 0 0 32px;
+  }
+  .arrow-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 120px;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px 0;
+  }
+  .arrow-col span { font-size: 18px; }
+
+  /* ── Row layouts ────────────────────────────────────── */
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row.center { justify-content: center; }
+  .row.spread { justify-content: space-between; }
+
+  /* ── Cards ──────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    position: relative;
+  }
+  .card.accent-green  { border-top: 3px solid var(--green); }
+  .card.accent-blue   { border-top: 3px solid var(--blue); }
+  .card.accent-purple { border-top: 3px solid var(--purple); }
+  .card.accent-orange { border-top: 3px solid var(--orange); }
+  .card.accent-yellow { border-top: 3px solid var(--yellow); }
+  .card.accent-teal   { border-top: 3px solid var(--teal); }
+  .card.accent-red    { border-top: 3px solid var(--red); }
+  .card.accent-cyan   { border-top: 3px solid var(--cyan); }
+
+  .card-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .tag {
+    display: inline-block;
+    background: #21262d;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    margin-right: 2px;
+  }
+  .tag.green  { color: var(--green);  border-color: var(--green);  background: rgba(63,185,80,.08); }
+  .tag.blue   { color: var(--blue);   border-color: var(--blue);   background: rgba(88,166,255,.08); }
+  .tag.orange { color: var(--orange); border-color: var(--orange); background: rgba(240,136,62,.08); }
+  .tag.purple { color: var(--purple); border-color: var(--purple); background: rgba(188,140,255,.08); }
+  .tag.yellow { color: var(--yellow); border-color: var(--yellow); background: rgba(227,179,65,.08); }
+  .tag.red    { color: var(--red);    border-color: var(--red);    background: rgba(248,81,73,.08); }
+  .tag.muted  { opacity: 0.5; }
+
+  .future { opacity: 0.45; }
+  .future::after {
+    content: 'future';
+    position: absolute;
+    top: 8px; right: 8px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .wide  { flex: 1; min-width: 180px; }
+  .w120  { width: 120px; flex-shrink: 0; }
+  .w150  { width: 150px; flex-shrink: 0; }
+  .w160  { width: 160px; flex-shrink: 0; }
+  .w200  { width: 200px; flex-shrink: 0; }
+  .w240  { width: 240px; flex-shrink: 0; }
+  .w280  { width: 280px; flex-shrink: 0; }
+  .w320  { width: 320px; flex-shrink: 0; }
+  .w360  { width: 360px; flex-shrink: 0; }
+  .w420  { width: 420px; flex-shrink: 0; }
+  .full  { width: 100%; }
+
+  /* ── Section dividers ───────────────────────────────── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+
+  /* ── Two-column layout for bottom sections ──────────── */
+  .two-col { display: flex; gap: 24px; align-items: flex-start; }
+  .col { flex: 1; }
+
+  /* ── Small connector lines ──────────────────────────── */
+  .connector-down {
+    display: flex;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+    padding: 4px 0;
+    margin-left: 32px;
+  }
+
+  /* ── Code-style inline text ─────────────────────────── */
+  code {
+    background: #21262d;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 11px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    color: var(--orange);
+  }
+
+  /* ── Legend ─────────────────────────────────────────── */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .legend-dot  { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ── Data pipeline box ──────────────────────────────── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+  .pipeline-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .pipeline-arrow {
+    color: var(--muted);
+    font-size: 16px;
+    padding: 0 6px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Scheduling comparison ──────────────────────────── */
+  .sched-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .sched-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+  .sched-table td { padding: 6px 8px; border-bottom: 1px solid #21262d; vertical-align: top; }
+  .sched-table tr:last-child td { border-bottom: none; }
+  .dot-green  { color: var(--green); }
+  .dot-yellow { color: var(--yellow); }
+  .dot-red    { color: var(--red); }
+</style>
+</head>
+<body>
+
+<h1>⚡ Echo Sphere One — Architecture</h1>
+<p class="subtitle">ESO personal AI OS · Theodore · Last updated Feb 2026</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div> Built & working</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e3b341"></div> In progress</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#30363d"></div> Future / planned</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#58a6ff"></div> Tool (dumb, no AI)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#bc8cff"></div> Agent (AI orchestrator)</div>
+</div>
+
+<!-- ═══════════════════════════════════════════ LAYER 1: USER -->
+<div class="layer-wrap">
+  <div class="layer-label" style="color:#e3b341">User</div>
+  <div class="layer-content">
+    <div class="row center">
+      <div class="card accent-yellow w360">
+        <div class="card-title">👤 Theodore</div>
+        <div class="card-sub">
+          Natural language input · voice/text · manual triggers<br>
+          <span class="tag yellow">Terminal</span>
+          <span class="tag yellow">Spheria UI</span>
+          <span class="tag yellow">Windows Task Scheduler</span>
+          <span class="tag yellow muted">Scheduled prompts (future)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="connector-down">↓</div>
+
+<!-- ═══════════════════════════════════════════ LAYER 2: SPHERIA -->
+<div class="layer-wrap">
+  <div class="layer-label" style="color:#f0883e">Spheria</div>
+  <div class="layer-content">
+    <div class="row center">
+      <div class="card accent-orange w420 future">
+        <div class="card-title">🔮 Spheria — Master AI Agent</div>
+        <div class="card-sub">
+          Desktop chat widget. Receives natural language. Routes to the right agent.<br>
+          "log my lunch" → food agent &nbsp;·&nbsp; "what's in my email?" → todo agent<br>
+          "how's my sleep?" → health agent<br>
+          <br>
+          Calls agents via <code>log_food_programmatic()</code>, subprocess, or direct import.<br>
+          <br>
+          <span class="tag orange">PyQt6 widget</span>
+          <span class="tag orange">Gemini 2.5 brain</span>
+          <span class="tag orange">Tool-calling architecture</span>
+          <span class="tag muted orange">Planned — wired but not yet built</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="connector-down">↓</div>
+
+<!-- ═══════════════════════════════════════════ LAYER 3: AGENTS -->
+<div class="layer-wrap">
+  <div class="layer-label" style="color:#bc8cff">Agents</div>
+  <div class="layer-content">
+    <div class="row">
+
+      <div class="card accent-green w160">
+        <div class="card-title">🍎 Food Agent</div>
+        <div class="card-sub">
+          Natural language food logging.<br>
+          Multi-day aware.<br>
+          Gemini parses → FatSecret logs.
+        </div>
+        <br>
+        <div>
+          <span class="tag green">✓ Working</span>
+          <span class="tag green">--quick mode</span>
+          <span class="tag green">multi-day</span>
+          <span class="tag green">programmatic API</span>
+        </div>
+        <br>
+        <div class="card-sub"><code>agents/food_agent/agent.py</code></div>
+      </div>
+
+      <div class="card accent-green w160">
+        <div class="card-title">📋 Todo Agent</div>
+        <div class="card-sub">
+          Scans email, calendar, news, YouTube. Writes tasks to MS To-Do.
+        </div>
+        <br>
+        <div>
+          <span class="tag green">✓ Working</span>
+          <span class="tag green">daily + evening</span>
+        </div>
+        <br>
+        <div class="card-sub"><code>agents/todo_agent/agent.py</code></div>
+      </div>
+
+      <div class="card accent-blue w160 future">
+        <div class="card-title">🏃 Health Agent</div>
+        <div class="card-sub">
+          Weekly health briefing from health_data.csv. Sleep, weight, activity, BP.
+        </div>
+        <br>
+        <div>
+          <span class="tag blue">next priority</span>
+        </div>
+        <br>
+        <div class="card-sub"><code>agents/health_agent/</code></div>
+      </div>
+
+      <div class="card accent-purple w160 future">
+        <div class="card-title">📓 Notion Agent</div>
+        <div class="card-sub">
+          Research and learning plans written to Notion.
+        </div>
+        <br>
+        <div class="card-sub"><code>agents/notion_agent/</code></div>
+      </div>
+
+      <div class="card accent-purple w160 future">
+        <div class="card-title">📅 Schedule Agent</div>
+        <div class="card-sub">
+          Slots tasks into calendar intelligently. Tools already built.
+        </div>
+        <br>
+        <div class="card-sub"><code>agents/schedule_agent/</code></div>
+      </div>
+
+      <div class="card accent-purple w160 future">
+        <div class="card-title">🐙 GitHub Agent</div>
+        <div class="card-sub">
+          Portfolio maintenance, README updates, commit summaries.
+        </div>
+        <br>
+        <div class="card-sub"><code>agents/github_agent/</code></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="connector-down">↓</div>
+
+<!-- ═══════════════════════════════════════════ LAYER 4: TOOLS -->
+<div class="layer-wrap">
+  <div class="layer-label" style="color:#58a6ff">Tools</div>
+  <div class="layer-content">
+    <div class="row">
+
+      <div class="card accent-blue w150">
+        <div class="card-title">🥗 fatsecret.py</div>
+        <div class="card-sub">
+          FatSecret API wrapper. OAuth 1.0a. Search, log, diary, delete.
+        </div>
+        <br>
+        <span class="tag green">✓ Working</span>
+        <br><br>
+        <div class="card-sub"><code>tools/food/fatsecret.py</code></div>
+      </div>
+
+      <div class="card accent-blue w150">
+        <div class="card-title">📧 Email Tools</div>
+        <div class="card-sub">
+          Outlook (MS Graph) + Gmail. Read inbox, search, filter.
+        </div>
+        <br>
+        <span class="tag green">✓ Working</span>
+        <br><br>
+        <div class="card-sub"><code>tools/email/</code></div>
+      </div>
+
+      <div class="card accent-blue w150">
+        <div class="card-title">📆 Calendar</div>
+        <div class="card-sub">
+          Outlook calendar. Read events, find free slots.
+        </div>
+        <br>
+        <span class="tag green">✓ Working</span>
+        <br><br>
+        <div class="card-sub"><code>tools/calendar/</code></div>
+      </div>
+
+      <div class="card accent-blue w150">
+        <div class="card-title">✅ MS To-Do</div>
+        <div class="card-sub">
+          Read and write Microsoft To-Do tasks via MS Graph.
+        </div>
+        <br>
+        <span class="tag green">✓ Working</span>
+        <br><br>
+        <div class="card-sub"><code>tools/tasks/ms_todo.py</code></div>
+      </div>
+
+      <div class="card accent-blue w150">
+        <div class="card-title">📰 News Feeds</div>
+        <div class="card-sub">
+          RSS aggregator. Fetches and filters news by topic.
+        </div>
+        <br>
+        <span class="tag green">✓ Working</span>
+        <br><br>
+        <div class="card-sub"><code>tools/news/news_feeds.py</code></div>
+      </div>
+
+      <div class="card accent-blue w150">
+        <div class="card-title">📺 YouTube</div>
+        <div class="card-sub">
+          Fetch latest videos from subscribed / followed channels.
+        </div>
+        <br>
+        <span class="tag green">✓ Working</span>
+        <br><br>
+        <div class="card-sub"><code>tools/video/youtube.py</code></div>
+      </div>
+
+      <div class="card accent-blue w150">
+        <div class="card-title">💼 Jobs</div>
+        <div class="card-sub">
+          Job listing aggregator for opportunities feed.
+        </div>
+        <br>
+        <span class="tag green">✓ Working</span>
+        <br><br>
+        <div class="card-sub"><code>tools/jobs/jobs.py</code></div>
+      </div>
+
+      <div class="card accent-blue w150 future">
+        <div class="card-title">❤️ Health Data</div>
+        <div class="card-sub">
+          Reads health_data.csv. Exposes weight, sleep, activity, BP.
+        </div>
+        <br>
+        <span class="tag blue">next priority</span>
+        <br><br>
+        <div class="card-sub"><code>tools/health/health_data.py</code></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="connector-down">↓</div>
+
+<!-- ═══════════════════════════════════════════ LAYER 5: EXTERNAL SERVICES -->
+<div class="layer-wrap">
+  <div class="layer-label" style="color:#26a69a">APIs</div>
+  <div class="layer-content">
+    <div class="row">
+      <div class="card accent-teal w160">
+        <div class="card-title">FatSecret API</div>
+        <div class="card-sub">OAuth 1.0a · food diary · food database search</div>
+        <br><span class="tag">platform.fatsecret.com</span>
+      </div>
+      <div class="card accent-teal w160">
+        <div class="card-title">Microsoft Graph</div>
+        <div class="card-sub">Outlook email, Calendar, MS To-Do</div>
+        <br><span class="tag">graph.microsoft.com</span>
+      </div>
+      <div class="card accent-teal w120">
+        <div class="card-title">Gmail API</div>
+        <div class="card-sub">Gmail read access</div>
+        <br><span class="tag">Google OAuth 2</span>
+      </div>
+      <div class="card accent-teal w120">
+        <div class="card-title">YouTube API</div>
+        <div class="card-sub">Channel feeds</div>
+        <br><span class="tag">googleapis.com</span>
+      </div>
+      <div class="card accent-teal w120">
+        <div class="card-title">Gemini API</div>
+        <div class="card-sub">AI reasoning for all agents</div>
+        <br><span class="tag">gemini-2.5-flash-lite</span>
+      </div>
+      <div class="card accent-teal w120">
+        <div class="card-title">News / RSS</div>
+        <div class="card-sub">Public RSS feeds, no auth needed</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════ DATA PIPELINE -->
+<div class="two-col">
+  <div class="col">
+    <div class="section-title">📊 Health Data Pipeline (fully automated)</div>
+    <div class="pipeline">
+      <div class="pipeline-step" style="border-color:#3fb950">Samsung Health</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">FitnessSyncer</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">OneDrive</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">Access DB</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step" style="border-color:#58a6ff">health_data.csv</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step" style="border-color:#bc8cff">Health Agent <span style="opacity:.5">(future)</span></div>
+    </div>
+    <br>
+    <div class="pipeline">
+      <div class="pipeline-step" style="border-color:#3fb950">FatSecret API</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">FitnessSyncer</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">OneDrive</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step" style="border-color:#58a6ff">Access DB</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step" style="border-color:#e3b341">Finance / Health Dashboard</div>
+    </div>
+    <br>
+    <div style="font-size:11px; color:var(--muted)">
+      Agents write to FatSecret / MS To-Do. Dashboards read from Access DB.<br>
+      The pipeline syncs automatically — agents never touch the dashboards directly.
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="section-title">🔑 Credentials (C:\Users\Studio\Desktop\Creds\)</div>
+    <div style="display:flex; flex-direction:column; gap:4px; font-size:11px;">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <code>gemini.json</code>
+        <span style="color:var(--muted)">Gemini API key — used by all agents</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <code>fatsecret.txt</code>
+        <span style="color:var(--muted)">FatSecret consumer key + secret</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <code>fatsecret_token.json</code>
+        <span style="color:var(--muted)">FatSecret OAuth access token</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <code>ms_graph_token_cache.bin</code>
+        <span style="color:var(--muted)">Outlook / Calendar / MS To-Do</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <code>gmail_token.json</code>
+        <span style="color:var(--muted)">Gmail access</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <code>azure_app.json</code>
+        <span style="color:var(--muted)">MS Graph app registration</span>
+      </div>
+    </div>
+    <br>
+    <div style="font-size:11px; color:var(--muted)">Override path: <code>ESO_CREDS_DIR</code> env var</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════ SCHEDULING -->
+<div class="section-title">⏰ Scheduling Options</div>
+<table class="sched-table">
+  <tr>
+    <th>Option</th>
+    <th>Best For</th>
+    <th>Auth / Secrets</th>
+    <th>Always-on?</th>
+    <th>Status</th>
+  </tr>
+  <tr>
+    <td><strong>Windows Task Scheduler</strong><br><code>schtasks</code></td>
+    <td>All personal agents (food, health, todo). Runs on your desktop.</td>
+    <td class="dot-green">✓ Full Creds access</td>
+    <td>Only when PC is on</td>
+    <td><span class="tag green">Recommended now</span></td>
+  </tr>
+  <tr>
+    <td><strong>Python Scheduler</strong><br><code>schedule</code> lib or <code>APScheduler</code></td>
+    <td>Running a persistent ESO background process on your PC</td>
+    <td class="dot-green">✓ Full Creds access</td>
+    <td>While script runs</td>
+    <td><span class="tag yellow">Option B</span></td>
+  </tr>
+  <tr>
+    <td><strong>GitHub Actions</strong><br>Standard cloud runner</td>
+    <td>Stateless, non-personal agents only: news feeds, job listings, public data</td>
+    <td class="dot-red">✗ No personal tokens (ms_graph_token_cache.bin is binary, can't be a secret)</td>
+    <td>Yes, 24/7</td>
+    <td><span class="tag blue">For public agents only</span></td>
+  </tr>
+  <tr>
+    <td><strong>GitHub Actions</strong><br>Self-hosted runner</td>
+    <td>Best of both worlds — Actions UI + your local Creds. Runner lives on your PC.</td>
+    <td class="dot-green">✓ Full Creds access (runner runs locally)</td>
+    <td>Only when PC is on</td>
+    <td><span class="tag purple">Worth considering</span></td>
+  </tr>
+  <tr>
+    <td><strong>Vultr / Private VPS</strong><br>Ubuntu + cron</td>
+    <td>24/7 background agents. Creds stored on private server, SSH key auth only.</td>
+    <td class="dot-green">✓ Store Creds securely on server</td>
+    <td>Yes, 24/7</td>
+    <td><span class="tag muted">Future — already wired via ESO_CREDS_DIR</span></td>
+  </tr>
+</table>
+
+<br>
+<div style="font-size:11px; color:var(--muted); line-height:1.7">
+  <strong style="color:var(--text)">Recommendation for now:</strong>
+  Windows Task Scheduler for personal agents (food, health, todo). GitHub Actions for the news/jobs agent (no credentials needed). When you want 24/7 coverage, move personal agents to a Vultr VPS — the <code>ESO_CREDS_DIR</code> env var means zero code changes, just point it at the server's Creds path.<br><br>
+  <strong style="color:var(--text)">On GitHub Actions + personal tokens:</strong>
+  Your instinct is right — don't put <code>ms_graph_token_cache.bin</code> or OAuth tokens in GitHub Secrets. Binary token caches are opaque blobs that can't be meaningfully secured as a secret. The self-hosted runner option is the exception — the runner executes on <em>your machine</em>, so it reads your actual local Creds folder. You get GitHub's scheduling UI and CI pipeline but all execution is local.
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════ SPHERIA WIRING -->
+<div class="section-title">🔮 How Spheria Will Call Agents</div>
+<div style="display:flex; gap:16px; flex-wrap:wrap;">
+
+  <div class="card accent-orange" style="flex:1; min-width:280px;">
+    <div class="card-title">Option 1 — Direct Python import (fastest)</div>
+    <div class="card-sub">
+      Spheria imports <code>log_food_programmatic()</code> from agent.py.<br>
+      No subprocess. Returns a dict. Best for tight integration.
+    </div>
+    <br>
+    <pre style="font-size:10px; color:var(--orange); background:#21262d; padding:8px; border-radius:4px; overflow-x:auto">from agents.food_agent.agent import log_food_programmatic
+result = log_food_programmatic("oats and banana for breakfast")
+# → {"logged": 2, "failed": 0, "entries": [...]}</pre>
+  </div>
+
+  <div class="card accent-blue" style="flex:1; min-width:280px;">
+    <div class="card-title">Option 2 — Subprocess with --input flag</div>
+    <div class="card-sub">
+      Spheria calls agent.py as a subprocess. Returns JSON on stdout.<br>
+      Good for isolation — agent crash doesn't affect Spheria.
+    </div>
+    <br>
+    <pre style="font-size:10px; color:var(--orange); background:#21262d; padding:8px; border-radius:4px; overflow-x:auto">import subprocess, json
+r = subprocess.run(
+    ["python", "agents/food_agent/agent.py",
+     "--input", "had eggs for breakfast",
+     "--quick"],
+    capture_output=True, text=True
+)
+result = json.loads(r.stdout)</pre>
+  </div>
+
+  <div class="card accent-purple" style="flex:1; min-width:280px;">
+    <div class="card-title">Why Gemini 2.5 alone can't call FatSecret</div>
+    <div class="card-sub">
+      A raw Gemini call can't make authenticated HTTP requests — it can only return text.<br>
+      The food agent is the bridge: Gemini parses language → Python calls FatSecret API.<br>
+      Spheria (which may run a more capable model like Claude or GPT-4) delegates to the food agent
+      rather than re-implementing the FatSecret integration. Agents = reusable services.
+    </div>
+  </div>
+
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════ TOOL VS AGENT -->
+<div class="section-title">🏗️ Why Tools Are Separate From Agents</div>
+<div style="font-size:12px; color:var(--muted); line-height:1.8; max-width:900px;">
+  <strong style="color:var(--text)">tools/food/fatsecret.py</strong> is a dumb API wrapper. No AI. No decisions. Just authenticated HTTP calls to FatSecret. Any code in ESO can import and use it directly.<br><br>
+  <strong style="color:var(--text)">agents/food_agent/agent.py</strong> is the intelligence layer. It uses Gemini to understand what you said, calls fatsecret.py to search and log, and handles the interactive UX.<br><br>
+  This separation pays off when: (1) the health agent needs to <em>read</em> food diary data from FatSecret — it imports fatsecret.py directly without going through the food agent. (2) You want to unit-test the FatSecret integration in isolation. (3) You swap Gemini for a different model — only the agent changes, the tool is untouched.<br><br>
+  <strong style="color:var(--text)">Rule:</strong> Tools = dumb, parameterised, one file per service. Agents = AI orchestrators that call tools. Agents never call other agents.
+</div>
+
+<br><br>
+<div style="font-size:10px; color:var(--muted); text-align:center; padding-bottom:16px;">
+  ESO Architecture Diagram · Auto-generated Feb 2026 · <code>docs/ESO_ARCHITECTURE.html</code>
+</div>
+
+</body>
+</html>

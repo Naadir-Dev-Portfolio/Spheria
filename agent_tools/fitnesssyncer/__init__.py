@@ -1,0 +1,2 @@
+"""FitnessSyncer integration package."""
+
