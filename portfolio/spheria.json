@@ -1,0 +1,15 @@
+{
+  "section": "ai",
+  "category": "agents",
+  "n": 1,
+  "title": "Spheria",
+  "desc": "Hero project — AI desktop OS with multi-agent orchestration, tool calling, persistent memory, and a custom animated orb interface. A fully autonomous desktop AI built in Python and PyQt6.",
+  "code": "https://github.com/Naadir-Dev-Portfolio/Spheria",
+  "details": "https://github.com/Naadir-Dev-Portfolio/Spheria/blob/main/README.md",
+  "tags": [
+    "ai",
+    "multi-agent",
+    "python",
+    "pyqt"
+  ]
+}
